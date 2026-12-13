@@ -50,3 +50,4 @@ The login screen includes an **Explore with demo workspace** option. If MongoDB 
 - Backend API: https://tpms-pm9m.vercel.app/
 - Set the client `VITE_API_URL` environment variable to `https://tpms-pm9m.vercel.app/api`.
 - Set the server `CORS_ORIGINS` environment variable to include `https://tpms-eight.vercel.app`.
+- Set `MONGODB_URI` to the Atlas connection URI and URL-encode reserved characters in the password, for example `@` as `%40`.
