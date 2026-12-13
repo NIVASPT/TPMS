@@ -68,7 +68,9 @@ export default function App() {
     })
     if (!response.ok) {
       const body = await response.json().catch(() => ({}))
-      throw new Error(body.detail || 'Request failed')
+      const error = new Error(body.detail || 'Request failed')
+      error.status = response.status
+      throw error
     }
     return response.json()
   }
@@ -97,6 +99,7 @@ export default function App() {
         return
       }
       localStorage.setItem('taskflow_token', data.access_token)
+      setUser(data.user)
       setToken(data.access_token)
     } catch (error) {
       setAuthError(error.message)
@@ -105,14 +108,23 @@ export default function App() {
 
   async function loadProjects() {
     if (!token) return
-    const [me, projectItems, userItems] = await Promise.all([api('/me'), api('/projects'), api('/users')])
+    const me = await api('/me')
     setUser(me)
+    const [projectItems, userItems] = await Promise.all([api('/projects'), api('/users')])
     setProjects(projectItems)
     setUsers(userItems)
   }
 
   useEffect(() => {
-    if (token) loadProjects().catch(() => { localStorage.removeItem('taskflow_token'); setToken(null) })
+    if (token) {
+      loadProjects().catch(error => {
+        if (error.status === 401) {
+          localStorage.removeItem('taskflow_token')
+          setToken(null)
+          setUser(null)
+        }
+      })
+    }
   }, [token])
 
   async function openProject(projectId) {
