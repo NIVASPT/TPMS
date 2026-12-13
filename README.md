@@ -43,3 +43,8 @@ A Trello/Jira-style task and project management application.
 Open `http://localhost:5173`.
 
 The login screen includes an **Explore with demo workspace** option. If MongoDB is not running, the API explicitly falls back to an in-memory store for local development.
+
+## Vercel deployment
+
+- Set the client `VITE_API_URL` environment variable to `https://tpms-pm9m.vercel.app/api`.
+- Set the server `CORS_ORIGINS` environment variable to include `https://tpms-eight.vercel.app`.
