@@ -46,5 +46,7 @@ The login screen includes an **Explore with demo workspace** option. If MongoDB 
 
 ## Vercel deployment
 
+- Frontend: https://tpms-eight.vercel.app/
+- Backend API: https://tpms-pm9m.vercel.app/
 - Set the client `VITE_API_URL` environment variable to `https://tpms-pm9m.vercel.app/api`.
 - Set the server `CORS_ORIGINS` environment variable to include `https://tpms-eight.vercel.app`.
