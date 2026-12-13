@@ -106,6 +106,25 @@ export default function App() {
     }
   }
 
+  async function exploreDemo() {
+    setAuthError('')
+    setAuthForm({ ...authForm, email: 'lead@taskflow.com', password: 'demo123' })
+    try {
+      const response = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'lead@taskflow.com', password: 'demo123' }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.detail || 'Demo login failed')
+      localStorage.setItem('taskflow_token', data.access_token)
+      setUser(data.user)
+      setToken(data.access_token)
+    } catch (error) {
+      setAuthError(error.message)
+    }
+  }
+
   async function loadProjects() {
     if (!token) return
     const me = await api('/me')
@@ -245,6 +264,7 @@ export default function App() {
               {authMode === 'forgot' && <button type="button" className="forgot-link" onClick={() => setAuthMode('login')}>Back to login</button>}
               <button className="primary-button" type="submit">{authMode === 'login' ? 'Log in' : authMode === 'register' ? 'Create account' : 'Reset password'}</button>
             </form>
+            {authMode === 'login' && <button className="forgot-link demo-login" type="button" onClick={exploreDemo}>Explore with demo workspace</button>}
           </div>
         </section>
       </main>

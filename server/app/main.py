@@ -119,6 +119,37 @@ app.add_middleware(
 )
 
 
+async def seed_demo_data():
+    demo_password = bcrypt.hashpw(b"demo123", bcrypt.gensalt()).decode()
+    demo_users = [
+        {"id": "demo-lead", "name": "Aarav Kumar", "email": "lead@taskflow.com", "password_hash": demo_password, "role": "project_lead", "created_at": now()},
+        {"id": "demo-member", "name": "Priya Sharma", "email": "member@taskflow.com", "password_hash": demo_password, "role": "project_member", "created_at": now()},
+        {"id": "demo-member-2", "name": "Rohan Das", "email": "member2@taskflow.com", "password_hash": demo_password, "role": "project_member", "created_at": now()},
+        {"id": "demo-hr", "name": "Neha Patel", "email": "hr@taskflow.com", "password_hash": demo_password, "role": "hr", "created_at": now()},
+    ]
+    for user in demo_users:
+        if not await store.find_one("users", {"email": user["email"]}):
+            await store.insert("users", user)
+
+    if not await store.find_one("projects", {"id": "demo-project"}):
+        await store.insert("projects", {
+            "id": "demo-project",
+            "title": "Website Redesign",
+            "description": "Modernize the public website and customer dashboard.",
+            "deadline": "2026-12-31",
+            "status": "in_progress",
+            "lead_id": "demo-lead",
+            "member_ids": ["demo-member", "demo-member-2"],
+            "created_at": now(),
+        })
+    if not await store.find("sprints", {"project_id": "demo-project"}):
+        await store.insert("sprints", {"id": "demo-sprint-1", "project_id": "demo-project", "title": "Discovery and UX", "description": "Review pages, define flows, and deliver wireframes.", "deadline": "2026-12-20", "status": "completed", "assignee_ids": ["demo-member"], "created_at": now()})
+        await store.insert("sprints", {"id": "demo-sprint-2", "project_id": "demo-project", "title": "Dashboard Build", "description": "Build responsive dashboard components and API screens.", "deadline": "2026-12-28", "status": "in_progress", "assignee_ids": ["demo-member", "demo-member-2"], "created_at": now()})
+    if not await store.find("chat", {"project_id": "demo-project"}):
+        await store.insert("chat", {"id": "demo-chat-1", "project_id": "demo-project", "user_id": "demo-lead", "message": "Wireframes are ready for review.", "created_at": now()})
+        await store.insert("chat", {"id": "demo-chat-2", "project_id": "demo-project", "user_id": "demo-member", "message": "Dashboard components are now in progress.", "created_at": now()})
+
+
 @app.on_event("startup")
 async def startup():
     global mongo_client, store
@@ -128,19 +159,21 @@ async def startup():
         await mongo_client.admin.command("ping")
         store = MongoStore(mongo_client[MONGO_DB])
         for demo_email in (
-            "demo@taskflow.local",
-            "lead@taskflow.local",
-            "member@taskflow.local",
-            "member2@taskflow.local",
-            "hr@taskflow.local",
+            "demo@taskflow.com",
+            "lead@taskflow.com",
+            "member@taskflow.com",
+            "member2@taskflow.com",
+            "hr@taskflow.com",
         ):
             await store.database["users"].delete_many({"email": demo_email})
         await store.database["projects"].delete_many({"id": "demo-project"})
         await store.database["sprints"].delete_many({"project_id": "demo-project"})
         await store.database["chat"].delete_many({"project_id": "demo-project"})
+        await seed_demo_data()
         print(f"Connected to MongoDB database: {MONGO_DB}")
     except Exception as exc:
         store = memory_store
+        await seed_demo_data()
         print(f"MongoDB unavailable; using in-memory store: {exc.__class__.__name__}")
 
 
