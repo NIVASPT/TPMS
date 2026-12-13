@@ -104,6 +104,8 @@ class MongoStore:
 memory_store = MemoryStore()
 mongo_client: AsyncIOMotorClient | None = None
 store: Any = memory_store
+mongo_status = "not_started"
+mongo_error = None
 
 app = FastAPI(title="TaskFlow API", version="2.0.0")
 cors_origins = os.getenv(
@@ -153,12 +155,14 @@ async def seed_demo_data():
 
 @app.on_event("startup")
 async def startup():
-    global mongo_client, store
+    global mongo_client, store, mongo_status, mongo_error
     try:
         mongo_uri = normalize_mongo_uri(MONGO_URI)
         mongo_client = AsyncIOMotorClient(mongo_uri, serverSelectionTimeoutMS=8000)
         await mongo_client.admin.command("ping")
         store = MongoStore(mongo_client[MONGO_DB])
+        mongo_status = "mongodb"
+        mongo_error = None
         for demo_email in (
             "demo@taskflow.com",
             "lead@taskflow.com",
@@ -174,8 +178,10 @@ async def startup():
         print(f"Connected to MongoDB database: {MONGO_DB}")
     except Exception as exc:
         store = memory_store
+        mongo_status = "memory"
+        mongo_error = exc.__class__.__name__
         await seed_demo_data()
-        print(f"MongoDB unavailable; using in-memory store: {exc.__class__.__name__}")
+        print(f"MongoDB unavailable; using in-memory store: {mongo_error}")
 
 
 @app.on_event("shutdown")
@@ -276,7 +282,11 @@ class ForgotPasswordRequest(BaseModel):
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "database": "mongodb" if isinstance(store, MongoStore) else "memory"}
+    return {
+        "ok": True,
+        "database": mongo_status,
+        "mongo_error": mongo_error,
+    }
 
 
 @app.get("/")
