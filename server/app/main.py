@@ -108,7 +108,7 @@ store: Any = memory_store
 app = FastAPI(title="TaskFlow API", version="2.0.0")
 cors_origins = os.getenv(
     "CORS_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173,https://tpms-eight.vercel.app",
+    "http://localhost:5173,http://127.0.0.1:5173,https://tpms-4i81.vercel.app,http://tpms-4i81.vercel.app",
 ).split(",")
 app.add_middleware(
     CORSMiddleware,
