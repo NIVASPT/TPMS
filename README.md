@@ -49,7 +49,7 @@ Demo credentials: `lead@taskflow.com` / `demo123`
 ## Vercel deployment
 
 - Frontend: http://tpms-4i81.vercel.app/
-- Backend API: https://tpms-ewnk.vercel.app/
-- Set the client `VITE_API_URL` environment variable to `https://tpms-ewnk.vercel.app/api`.
+- Backend API: https://tpms-qkdd.vercel.app/
+- Set the client `VITE_API_URL` environment variable to `https://tpms-qkdd.vercel.app/api`.
 - Set the server `CORS_ORIGINS` environment variable to include `http://tpms-4i81.vercel.app`.
 - Set `MONGODB_URI` to the Atlas connection URI and URL-encode reserved characters in the password, for example `@` as `%40`.
