@@ -245,6 +245,16 @@ async def health():
     return {"ok": True, "database": "mongodb" if isinstance(store, MongoStore) else "memory"}
 
 
+@app.get("/")
+async def root():
+    return {
+        "ok": True,
+        "service": "TaskFlow API",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 @app.post("/api/auth/register")
 async def register(body: AuthRequest):
     email = str(body.email).lower()
