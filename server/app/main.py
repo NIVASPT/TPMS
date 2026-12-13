@@ -17,7 +17,7 @@ from pydantic import BaseModel, EmailStr
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+MONGO_URI = os.getenv("MONGODB_URI")
 MONGO_DB = os.getenv("MONGODB_DB", "taskflow")
 JWT_SECRET = os.getenv("JWT_SECRET", "taskflow-development-secret")
 JWT_ALGORITHM = "HS256"
@@ -25,6 +25,8 @@ security = HTTPBearer()
 
 
 def normalize_mongo_uri(uri: str) -> str:
+    if not uri:
+        raise ValueError("MONGODB_URI is not configured")
     if "://" not in uri:
         return uri
     scheme, remainder = uri.split("://", 1)
@@ -110,47 +112,16 @@ mongo_error = None
 app = FastAPI(title="TaskFlow API", version="2.0.0")
 cors_origins = os.getenv(
     "CORS_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173,https://tpms-4i81.vercel.app,http://tpms-4i81.vercel.app",
+    "http://localhost:5173,http://127.0.0.1:5173,https://tpms-4i81.vercel.app",
 ).split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in cors_origins if origin.strip()],
-    allow_origin_regex=r"https?://([a-zA-Z0-9-]+\.)*vercel\.app",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://([a-zA-Z0-9-]+\.)*vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-async def seed_demo_data():
-    demo_password = bcrypt.hashpw(b"demo123", bcrypt.gensalt()).decode()
-    demo_users = [
-        {"id": "demo-lead", "name": "Aarav Kumar", "email": "lead@taskflow.com", "password_hash": demo_password, "role": "project_lead", "created_at": now()},
-        {"id": "demo-member", "name": "Priya Sharma", "email": "member@taskflow.com", "password_hash": demo_password, "role": "project_member", "created_at": now()},
-        {"id": "demo-member-2", "name": "Rohan Das", "email": "member2@taskflow.com", "password_hash": demo_password, "role": "project_member", "created_at": now()},
-        {"id": "demo-hr", "name": "Neha Patel", "email": "hr@taskflow.com", "password_hash": demo_password, "role": "hr", "created_at": now()},
-    ]
-    for user in demo_users:
-        if not await store.find_one("users", {"email": user["email"]}):
-            await store.insert("users", user)
-
-    if not await store.find_one("projects", {"id": "demo-project"}):
-        await store.insert("projects", {
-            "id": "demo-project",
-            "title": "Website Redesign",
-            "description": "Modernize the public website and customer dashboard.",
-            "deadline": "2026-12-31",
-            "status": "in_progress",
-            "lead_id": "demo-lead",
-            "member_ids": ["demo-member", "demo-member-2"],
-            "created_at": now(),
-        })
-    if not await store.find("sprints", {"project_id": "demo-project"}):
-        await store.insert("sprints", {"id": "demo-sprint-1", "project_id": "demo-project", "title": "Discovery and UX", "description": "Review pages, define flows, and deliver wireframes.", "deadline": "2026-12-20", "status": "completed", "assignee_ids": ["demo-member"], "created_at": now()})
-        await store.insert("sprints", {"id": "demo-sprint-2", "project_id": "demo-project", "title": "Dashboard Build", "description": "Build responsive dashboard components and API screens.", "deadline": "2026-12-28", "status": "in_progress", "assignee_ids": ["demo-member", "demo-member-2"], "created_at": now()})
-    if not await store.find("chat", {"project_id": "demo-project"}):
-        await store.insert("chat", {"id": "demo-chat-1", "project_id": "demo-project", "user_id": "demo-lead", "message": "Wireframes are ready for review.", "created_at": now()})
-        await store.insert("chat", {"id": "demo-chat-2", "project_id": "demo-project", "user_id": "demo-member", "message": "Dashboard components are now in progress.", "created_at": now()})
 
 
 @app.on_event("startup")
@@ -163,24 +134,11 @@ async def startup():
         store = MongoStore(mongo_client[MONGO_DB])
         mongo_status = "mongodb"
         mongo_error = None
-        for demo_email in (
-            "demo@taskflow.com",
-            "lead@taskflow.com",
-            "member@taskflow.com",
-            "member2@taskflow.com",
-            "hr@taskflow.com",
-        ):
-            await store.database["users"].delete_many({"email": demo_email})
-        await store.database["projects"].delete_many({"id": "demo-project"})
-        await store.database["sprints"].delete_many({"project_id": "demo-project"})
-        await store.database["chat"].delete_many({"project_id": "demo-project"})
-        await seed_demo_data()
         print(f"Connected to MongoDB database: {MONGO_DB}")
     except Exception as exc:
         store = memory_store
         mongo_status = "memory"
         mongo_error = exc.__class__.__name__
-        await seed_demo_data()
         print(f"MongoDB unavailable; using in-memory store: {mongo_error}")
 
 

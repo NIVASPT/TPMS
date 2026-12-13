@@ -42,10 +42,6 @@ A Trello/Jira-style task and project management application.
 
 Open `http://localhost:5173`.
 
-The login screen includes an **Explore with demo workspace** option. If MongoDB is not running, the API explicitly falls back to an in-memory store for local development.
-
-Demo credentials: `lead@taskflow.com` / `demo123`
-
 ## Vercel deployment
 
 - Frontend: http://tpms-4i81.vercel.app/

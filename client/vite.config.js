@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': process.env.VITE_DEV_API_URL || 'http://localhost:8000',
+      '/api': 'https://tpms-qkdd.vercel.app',
     },
   },
 })
