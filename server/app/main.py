@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import uuid4
+from urllib.parse import quote, unquote
 
 import bcrypt
 from dotenv import load_dotenv
@@ -21,6 +22,21 @@ MONGO_DB = os.getenv("MONGODB_DB", "taskflow")
 JWT_SECRET = os.getenv("JWT_SECRET", "taskflow-development-secret")
 JWT_ALGORITHM = "HS256"
 security = HTTPBearer()
+
+
+def normalize_mongo_uri(uri: str) -> str:
+    if "://" not in uri:
+        return uri
+    scheme, remainder = uri.split("://", 1)
+    if "@" not in remainder:
+        return uri
+    credentials, location = remainder.rsplit("@", 1)
+    if ":" not in credentials:
+        return uri
+    username, password = credentials.split(":", 1)
+    username = quote(unquote(username), safe="")
+    password = quote(unquote(password), safe="")
+    return f"{scheme}://{username}:{password}@{location}"
 
 
 class MemoryStore:
@@ -107,7 +123,8 @@ app.add_middleware(
 async def startup():
     global mongo_client, store
     try:
-        mongo_client = AsyncIOMotorClient(MONGO_URI, serverSelectionTimeoutMS=1500)
+        mongo_uri = normalize_mongo_uri(MONGO_URI)
+        mongo_client = AsyncIOMotorClient(mongo_uri, serverSelectionTimeoutMS=8000)
         await mongo_client.admin.command("ping")
         store = MongoStore(mongo_client[MONGO_DB])
         for demo_email in (
